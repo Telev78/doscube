@@ -1,9 +1,20 @@
 {
-    "dosbox.windows.installPath": "F:\\DOSBox-X",
-    "dosbox.windows.executableName": "dosbox-x.exe",
-    "dosbox.windows.configPath": "${config:dosbox.windows.installPath}\\vscode.conf",
-    "dosbox.linux.binaryName": "dosbox",
-    "dosbox.linux.configPath": "${userHome}/.config/dosbox/vscode.conf",
+    // A definir dans VOS reglages UTILISATEUR, pas ici
+    // (Ctrl+Shift+P > Preferences: Open User Settings (JSON)).
+    // Un reglage du projet est prioritaire sur celui de l'utilisateur.
+    //
+    // Emulateur au choix : DOSBox, DOSBox-X, DOSBox Staging...
+    //
+    //   Windows :
+    //     "dosbox.windows.installPath": "F:\\DOSBox-X",
+    //     "dosbox.windows.executableName": "dosbox-x.exe",
+    //     "borland.path": "F:\\Dev\\BORLANDC"
+    //
+    //   Linux (chemin absolu, sans ~) :
+    //     "dosbox.linux.binaryName": "dosbox",
+    //     "borland.path": "/home/<nom>/dev/BORLANDC"
+    "dosbox.windows.configPath": "${workspaceFolder}\\DOSBOX.CONF",
+    "dosbox.linux.configPath": "${workspaceFolder}/DOSBOX.CONF",
     "files.encoding": "utf8",
     "[cpp]": {
         "files.encoding": "cp850"

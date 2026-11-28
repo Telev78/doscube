@@ -4,7 +4,7 @@
             "name": "BorlandDOS",
             "includePath": [
                 "${workspaceFolder}/**",
-                "${workspaceFolder}/BORLANDC/INCLUDE"
+                "${config:borland.path}/INCLUDE"
             ],
             "defines": [
                 "__MSDOS__",
@@ -23,7 +23,7 @@
             "browse": {
                 "path": [
                     "${workspaceFolder}",
-                    "${workspaceFolder}/BORLANDC/INCLUDE"
+                    "${config:borland.path}/INCLUDE"
                 ],
                 "limitSymbolsToIncludedHeaders": true
             }
