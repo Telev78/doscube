@@ -114,49 +114,84 @@ DOSCUBE [/L:EN|FR|DE] [/C:AUTO|SLOW|FAST] [/V:AUTO|13|10|0D] [/?]
 
 ### Prérequis
 
-1. Copiez le dossier d'installation de **Borland C++ 3.1** (`BORLANDC`) à la racine du projet :
-   ```text
-   DOSCUBE/
-   ├── BORLANDC/
-   │   ├── BIN/
-   │   ├── INCLUDE/
-   │   ├── LIB/
-   │   └── BGI/
-   ├── PROJECT/
-   ├── SRC/
-   └── ...
-   ```
-2. Le makefile référence `C:\BORLANDC` et des chemins relatifs (`..\SRC`, `..\BUILD`) : le dossier racine du projet doit donc être monté comme lecteur `C:` dans DOSBox, et la compilation se lance depuis le dossier `PROJECT\`.
+* **DOSBox**, ou une variante (DOSBox-X, DOSBox Staging...).
+* Le dossier d'installation de **Borland C++ 3.1** (`BORLANDC`), avec ses sous-dossiers :
+  ```text
+  BORLANDC/
+  ├── BIN/
+  ├── INCLUDE/
+  ├── LIB/
+  └── BGI/
+  ```
+
+Ce dossier peut être copié **n'importe où** sur votre machine. Son emplacement est indiqué dans vos réglages utilisateur (voir ci-dessous).
+
+Pour la compilation, deux lecteurs sont montés dans DOSBox :
+
+| Lecteur | Contenu |
+|---|---|
+| `C:` | le dossier racine du projet |
+| `D:` | le dossier `BORLANDC` |
+
+Les tâches VS Code font ce montage automatiquement, et le makefile attend Borland sur `D:` (`BC_PATH = D:`).
 
 ### Avec Visual Studio Code
 
-Le projet fournit des tâches VS Code qui lancent DOSBox avec la bonne configuration. Adaptez d'abord les chemins dans votre fichier `.vscode/settings.json` local :
+Les chemins propres à votre machine (DOSBox et Borland) se définissent dans vos réglages **utilisateur** : `Ctrl+Shift+P`, puis `Preferences: Open User Settings (JSON)`. Ajoutez les lignes qui correspondent à votre système.
+
+Sous Windows :
 
 ```json
-{
-    "dosbox.windows.installPath": "C:\\Chemin\\Vers\\Votre\\Dossier\\DOSBox",
-    "dosbox.windows.executableName": "dosbox.exe",
-    "dosbox.windows.configPath": "${config:dosbox.windows.installPath}\\vscode.conf",
-    "dosbox.linux.binaryName": "dosbox",
-    "dosbox.linux.configPath": "${userHome}/.config/dosbox/vscode.conf"
-}
+"dosbox.windows.installPath": "C:\\Chemin\\Vers\\DOSBox",
+"dosbox.windows.executableName": "dosbox.exe",
+"borland.path": "C:\\Chemin\\Vers\\BORLANDC"
 ```
 
-* `Ctrl+Shift+B` (ou *Terminal > Run Build Task*) lance la tâche de build par défaut.
-* Les autres tâches (exécution, nettoyage du dossier de build...) sont dans la palette de commandes : `Ctrl+Shift+P`, puis `Tâches : exécuter la tâche` (ou `Tasks: Run Task`).
+Sous Linux (chemin absolu, sans `~`) :
 
-L'exécutable est produit dans `build\doscube.exe`.
+```json
+"dosbox.linux.binaryName": "dosbox",
+"borland.path": "/home/<nom>/dev/BORLANDC"
+```
+
+Pour une autre variante de DOSBox, adaptez le nom de l'exécutable (par exemple `dosbox-x.exe`).
+
+Ne recopiez pas ces réglages dans `.vscode/settings.json` : un réglage du projet est prioritaire sur celui de l'utilisateur. Le fichier du projet désigne seulement la configuration de DOSBox à utiliser, `DOSBOX.CONF`, à la racine. Pour essayer l'affichage EGA, vous pouvez y activer la ligne `machine=ega` à la place de `machine=svga_s3`.
+
+Tâches disponibles (`Ctrl+Shift+P`, puis `Tasks: Run Task` ou `Tâches : exécuter la tâche`) :
+
+| Tâche | Effet |
+|---|---|
+| Compiler sous Borland C++ 3.1 - DEBUG (DOSBox) | Version de débogage (tâche de build par défaut, `Ctrl+Shift+B`) |
+| Compiler sous Borland C++ 3.1 - RELEASE (DOSBox) | Version optimisée |
+| Exécuter l'application DOS | Lance le jeu |
+| Nettoyer le projet DOS (Clean) | Supprime les fichiers produits |
+| Ouvre DOS | Ouvre DOSBox dans le dossier `BUILD` |
+
+Avant une compilation, la tâche de préparation vérifie que `borland.path` contient bien le compilateur et crée les dossiers `BUILD` et `OBJ`. L'exécutable est produit dans `BUILD\DOSCUBE.EXE` et le journal de compilation dans `BUILD\LOG.TXT`.
+
+### Avec le makefile, sans VS Code
+
+Dans DOSBox, en adaptant les deux chemins :
+
+```text
+mount c /chemin/vers/doscube
+mount d /chemin/vers/BORLANDC
+set PATH=%PATH%;d:\bin
+c:
+cd project
+make
+```
+
+La commande `make` produit la version Release (modèle medium, optimisation vitesse). `make -DDEBUG` produit une version de débogage avec contrôle du dépassement de pile (`-N`). `make clean` supprime les objets et l'exécutable. Les dépendances sur les fichiers d'en-tête sont gérées automatiquement. Les dossiers `BUILD` et `OBJ` doivent exister.
+
+Sur une machine DOS réelle, si Borland n'est pas sur `D:`, modifiez la ligne `BC_PATH` de `PROJECT\makefile`.
 
 ### Avec l'IDE Borland C++
 
-Un fichier de projet est disponible dans `PROJECT/` :
-
-1. Lancez `BC.EXE` dans DOSBox ou sur une machine DOS, puis ouvrez le projet de `PROJECT/`.
-2. Lancez la compilation (*Compile > Build all*).
-
-### Avec le makefile
-
-Depuis `PROJECT\`, la commande `make` produit la version Release (modèle medium, optimisation vitesse). La commande `make -DDEBUG` produit une version de débogage avec contrôle du dépassement de pile (`-N`). `make clean` supprime les objets et l'exécutable. Les dépendances sur les fichiers d'en-tête sont gérées automatiquement.
+1. Montez les lecteurs comme ci-dessus, puis lancez `BC` depuis le dossier `PROJECT`.
+2. Ouvrez le projet `DOSCUBE.PRJ` si il ne sait pas ouvert automatiquement.
+3. Lancez la compilation (*Compile > Build all*).
 
 ## Organisation du code
 
