@@ -1,9 +1,9 @@
 #ifndef VIDEO_H
 #define VIDEO_H
 
-/* Tampon d'image (back-buffer) du mode 13h : 320 x 200 = 64 000 octets, alloue en
-   memoire lointaine (far) pour eviter tout depassement de segment. Defini dans video.cpp. */
-extern unsigned char far backBuffer[];
+/* Back-buffer du mode 13h : 320 x 200 = 64 000 octets, alloue en memoire lointaine
+   par initVideo() ; reste a 0 en mode 10h et 0Dh. Defini dans video.cpp. */
+extern unsigned char far *backBuffer;
 
 /* Numero du mode video courant (INT 10h, fonction 0Fh) */
 int getVideoMode();

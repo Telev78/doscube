@@ -1,10 +1,14 @@
 #include <dos.h>
+#include <alloc.h>
+#include <mem.h>
 #include "video.h"
 #include "egagfx.h"
 #include "options.h"
 
-/* Tableau de 64 000 octets en memoire lointaine (far) : tient dans un segment de 64 Ko */
-unsigned char far backBuffer[320UL * 200UL];
+/* Alloue seulement en mode 13h : un tableau statique far serait stocke dans l'EXE */
+unsigned char far *backBuffer = 0;
+
+#define BACKBUFFER_SIZE 64000U /* 320 x 200 */
 
 static int savedMode = 3;  /* mode video d'origine, a restaurer en sortant */
 static int modeActive = 0; /* 1 une fois le mode graphique active          */
@@ -83,8 +87,17 @@ int chooseVideo(int adapter, int request, int fastCpu)
 
 int initVideo(int video)
 {
-    int mode = (video == VIDEO_10H) ? 0x10 : (video == VIDEO_0DH) ? 0x0D : 0x13;
+    int mode = (video == VIDEO_10H) ? 0x10 : (video == VIDEO_0DH) ? 0x0D
+                                                                  : 0x13;
     union REGS r;
+
+    if (video == VIDEO_13H && !backBuffer)
+    {
+        backBuffer = (unsigned char far *)farmalloc((unsigned long)BACKBUFFER_SIZE);
+        if (!backBuffer)
+            return 0; /* memoire insuffisante : on reste en mode texte */
+        _fmemset(backBuffer, 0, BACKBUFFER_SIZE);
+    }
 
     savedMode = getVideoMode();
     r.x.ax = mode;
