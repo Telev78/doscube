@@ -6,13 +6,13 @@
     // Emulateur au choix : DOSBox, DOSBox-X, DOSBox Staging...
     //
     //   Windows :
-    //     "dosbox.windows.installPath": "F:\\DOSBox-X",
-    //     "dosbox.windows.executableName": "dosbox-x.exe",
-    //     "borland.path": "F:\\Dev\\BORLANDC"
+    //     "dosbox.windows.installPath": "C:\\Chemin\\Vers\\DOSBox",
+    //     "dosbox.windows.executableName": "dosbox.exe",
+    //     "borland.path": "C:\\Chemin\\Vers\\Outils"
     //
     //   Linux (chemin absolu, sans ~) :
     //     "dosbox.linux.binaryName": "dosbox",
-    //     "borland.path": "/home/<nom>/dev/BORLANDC"
+    //     "borland.path": "/home/<nom>/dev/outils"
     "dosbox.windows.configPath": "${workspaceFolder}\\DOSBOX.CONF",
     "dosbox.linux.configPath": "${workspaceFolder}/DOSBOX.CONF",
     "files.encoding": "utf8",

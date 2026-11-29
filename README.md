@@ -124,34 +124,36 @@ DOSCUBE [/L:EN|FR|DE] [/C:AUTO|SLOW|FAST] [/V:AUTO|13|10|0D] [/?]
   └── BGI/
   ```
 
-Ce dossier peut être copié **n'importe où** sur votre machine. Son emplacement est indiqué dans vos réglages utilisateur (voir ci-dessous).
+Ce dossier peut être placé **n'importe où** sur votre machine, de préférence seul dans un dossier dédié. Le réglage utilisateur `borland.path` désigne le dossier **qui contient** `BORLANDC`, et non `BORLANDC` lui-même (voir ci-dessous).
 
 Pour la compilation, deux lecteurs sont montés dans DOSBox :
 
 | Lecteur | Contenu |
 |---|---|
-| `C:` | le dossier racine du projet |
-| `D:` | le dossier `BORLANDC` |
+| `C:` | le dossier qui contient `BORLANDC` |
+| `D:` | le dossier racine du projet |
 
-Les tâches VS Code font ce montage automatiquement, et le makefile attend Borland sur `D:` (`BC_PATH = D:`).
+Les tâches VS Code font ce montage automatiquement, et le compilateur se trouve ainsi dans `C:\BORLANDC`, son emplacement habituel sur un PC sous DOS, attendu par le makefile (`BC_PATH = C:\BORLANDC`).
 
 ### Avec Visual Studio Code
 
 Les chemins propres à votre machine (DOSBox et Borland) se définissent dans vos réglages **utilisateur** : `Ctrl+Shift+P`, puis `Preferences: Open User Settings (JSON)`. Ajoutez les lignes qui correspondent à votre système.
+
+Dans ces exemples, `BORLANDC` se trouve dans le dossier `Outils` (ou `outils`).
 
 Sous Windows :
 
 ```json
 "dosbox.windows.installPath": "C:\\Chemin\\Vers\\DOSBox",
 "dosbox.windows.executableName": "dosbox.exe",
-"borland.path": "C:\\Chemin\\Vers\\BORLANDC"
+"borland.path": "C:\\Chemin\\Vers\\Outils"
 ```
 
 Sous Linux (chemin absolu, sans `~`) :
 
 ```json
 "dosbox.linux.binaryName": "dosbox",
-"borland.path": "/home/<nom>/dev/BORLANDC"
+"borland.path": "/home/<nom>/dev/outils"
 ```
 
 Pour une autre variante de DOSBox, adaptez le nom de l'exécutable (par exemple `dosbox-x.exe`).
@@ -175,22 +177,22 @@ Avant une compilation, la tâche de préparation vérifie que `borland.path` con
 Dans DOSBox, en adaptant les deux chemins :
 
 ```text
-mount c /chemin/vers/doscube
-mount d /chemin/vers/BORLANDC
-set PATH=%PATH%;d:\bin
-c:
+mount c /chemin/vers/outils
+mount d /chemin/vers/doscube
+set PATH=%PATH%;c:\borlandc\bin
+d:
 cd project
 make
 ```
 
 La commande `make` produit la version Release (modèle medium, optimisation vitesse). `make -DDEBUG` produit une version de débogage avec contrôle du dépassement de pile (`-N`). `make clean` supprime les objets et l'exécutable. Les dépendances sur les fichiers d'en-tête sont gérées automatiquement. Les dossiers `BUILD` et `OBJ` doivent exister.
 
-Sur une machine DOS réelle, si Borland n'est pas sur `D:`, modifiez la ligne `BC_PATH` de `PROJECT\makefile`.
+Sur une machine DOS réelle avec Borland dans `C:\BORLANDC`, aucune adaptation n'est nécessaire : copiez les dossiers `SRC`, `PROJECT`, `BUILD` et `OBJ` en gardant leur arborescence, par exemple sur une disquette. Si Borland est installé ailleurs, modifiez la ligne `BC_PATH` de `PROJECT\makefile` et les répertoires du projet de l'IDE.
 
 ### Avec l'IDE Borland C++
 
 1. Montez les lecteurs comme ci-dessus, puis lancez `BC` depuis le dossier `PROJECT`.
-2. Ouvrez le projet `DOSCUBE.PRJ` si il ne sait pas ouvert automatiquement.
+2. Ouvrez le projet `DOSCUBE.PRJ`.
 3. Lancez la compilation (*Compile > Build all*).
 
 ## Organisation du code

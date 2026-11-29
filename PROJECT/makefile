@@ -5,7 +5,7 @@ OBJ_DIR   = ..\OBJ
 EXE 	  = DOSCUBE.EXE
 
 # Chemins Borland C++ 3.1
-BC_PATH  = D:
+BC_PATH  = C:\BORLANDC
 INCLUDES = -I$(BC_PATH)\INCLUDE -I$(SRC_DIR)
 LIBS     = -L$(BC_PATH)\LIB
 BGI      = $(BC_PATH)\BGI
