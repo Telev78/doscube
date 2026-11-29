@@ -36,7 +36,8 @@ BUILD_OBJS = $(OBJ_DIR)\main.obj \
 			 $(OBJ_DIR)\options.obj \
 			 $(OBJ_DIR)\cpu.obj \
 			 $(OBJ_DIR)\about.obj \
-			 $(OBJ_DIR)\video.obj
+			 $(OBJ_DIR)\video.obj \
+			 $(OBJ_DIR)\egagfx.obj
 
 # 1. RÈGLE DE LIAISON FINALE
 $(TARGET): $(BUILD_OBJS)

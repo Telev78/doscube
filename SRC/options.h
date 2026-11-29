@@ -3,7 +3,7 @@
 
 /* Identite du programme */
 #define APP_NAME "DosCube"
-#define APP_VERSION "1.1"
+#define APP_VERSION "1.2"
 #define APP_AUTHOR "(c) Telev"
 
 /* Nom du programme affiche dans l'aide (adapter au nom de l'executable) */
@@ -17,10 +17,20 @@ enum CpuMode
     CPU_SLOW
 };
 
+/* Mode video : automatique ou force par /V: */
+enum VideoRequest
+{
+    VID_AUTO = 0,
+    VID_13H,
+    VID_10H,
+    VID_0DH
+};
+
 struct Options
 {
     int cpuMode;  /* apres resolveCpuMode() : CPU_FAST ou CPU_SLOW */
     int cpuClass; /* classe detectee (voir cpu.h)                   */
+    int video;    /* VID_AUTO, VID_13H, VID_10H, VID_0DH                   */
 };
 
 extern Options options;
@@ -33,6 +43,7 @@ extern Options options;
 /* Analyse la ligne de commande :
      /L:EN|FR|DE     langue (traitee par initLanguage)
      /C:AUTO|SLOW|FAST   vitesse du processeur (AUTO = detection)
+     /V:AUTO|13|10|0D   mode video (AUTO = selon la carte et le processeur)
      /?  -?  /H      aide
    Retourne OPT_OK, OPT_HELP ou OPT_ERROR (option inconnue ou valeur invalide). */
 int parseOptions(int argc, char *argv[]);

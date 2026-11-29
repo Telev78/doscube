@@ -1,14 +1,33 @@
 #include <math.h>
 #include <mem.h>
+#include <string.h>
 #include <dos.h>
 #include "renderer.h"
 #include "video.h"
+#include "egagfx.h"
 
 #define SPACING 28 /* distance entre deux cubies (pixels)            */
 #define HS 12      /* demi-taille d'un autocollant (pixels)          */
-#define CENTER_X 160
-#define CENTER_Y 100
 #define MAX_FACES 130
+
+/* Conversion des coordonnees logiques (320x200) vers le mode 10h (640x350) */
+#define HX(x) ((x) * 2)
+#define HY(y) ((y) * 7 / 4)
+#define LY(py) (((py) * 4 + 3) / 7) /* ligne logique contenant la ligne py */
+
+/* Projection : en mode 10h les memes calculs 8.8 sont decales d'un bit de moins
+   (taille doublee sans debordement des entiers 16 bits). */
+static int centerX = 160, centerY = 100, projShift = 8, projHalf = 128;
+
+/* Rectangle (logique, bornes incluses) ; vide si x1 < x0 */
+struct Box
+{
+    int x0, y0, x1, y1;
+};
+
+static Box cubeBox = {0, 0, -1, -1}; /* cube present dans le tampon      */
+static Box prevBox = {0, 0, -1, -1}; /* cube precedent (encore a l'ecran) */
+static int viewAll = 1;              /* 1 : toute la zone est a refaire   */
 
 /* ------------------------------------------------------------------ */
 /* Structures et donnees                                              */
@@ -106,6 +125,13 @@ void initRenderer()
     int y;
     for (y = 0; y < 200; y++)
         rowOffset[y] = (unsigned)y * 320U;
+    if (videoHigh)
+    {
+        centerX = 320;
+        centerY = 175;
+        projShift = 7;
+        projHalf = 64;
+    }
     initTrig();
     initFonts();
     resetView(30, 315);
@@ -115,7 +141,14 @@ void initRenderer()
 /* Couleurs                                                           */
 /* ------------------------------------------------------------------ */
 
-static unsigned char getMode13Color(unsigned char cubeColor)
+unsigned char orangeColor()
+{
+    if (videoHigh)
+        return EGA_ORANGE;
+    return videoPlanar ? EGA_DITHER : 41; /* 0Dh : damier rouge / jaune */
+}
+
+static unsigned char getModeColor(unsigned char cubeColor)
 {
     switch (cubeColor)
     {
@@ -126,7 +159,7 @@ static unsigned char getMode13Color(unsigned char cubeColor)
     case COLOR_RED:
         return 4;
     case COLOR_ORANGE:
-        return 41;
+        return orangeColor();
     case COLOR_BLUE:
         return 1;
     case COLOR_GREEN:
@@ -213,7 +246,8 @@ static void buildVecs(int m[3][3], ViewVecs &v)
     int k, f, my;
     for (k = 0; k < 3; k++)
     {
-        my = m[1][k] * 5 / 6; // pixels du mode 13h plus hauts que larges (facteur 5/6)
+        /* pixels plus hauts que larges : 5/6 en mode 13h, 35/48 en mode 10h */
+        my = videoHigh ? m[1][k] * 35 / 48 : m[1][k] * 5 / 6;
         v.ux[k] = m[0][k] * SPACING;
         v.uy[k] = my * SPACING;
         v.uz[k] = m[2][k] * SPACING;
@@ -379,6 +413,12 @@ static int pointInQuad(const int pts[8], int px, int py)
 int pickFace(int px, int py, int &owner, int &faceIdx)
 {
     int i, idx;
+
+    if (videoHigh) /* les sommets sont en coordonnees ecran */
+    {
+        px = HX(px);
+        py = HY(py);
+    }
     for (i = faceCount - 1; i >= 0; i--)
     {
         idx = order[i];
@@ -475,16 +515,90 @@ static void fillQuad(int pts[8], unsigned char color)
 /* Primitives d'affichage                                             */
 /* ------------------------------------------------------------------ */
 
-void fillRect(int x0, int y0, int x1, int y1, unsigned char color)
+/* Nombre de points logiques par octet video, moins un */
+static int byteMask()
+{
+    return videoHigh ? 3 : 7;
+}
+
+static void rawFill(int x0, int y0, int x1, int y1, unsigned char color)
 {
     int y;
+    if (videoPlanar)
+    {
+        if (videoHigh)
+            egaFillRect(HX(x0), HY(y0), HX(x1) + 1, HY(y1 + 1) - 1, color);
+        else
+            egaFillRect(x0, y0, x1, y1, color);
+        return;
+    }
     for (y = y0; y <= y1; y++)
         _fmemset((unsigned char far *)backBuffer + rowOffset[y] + x0, color, x1 - x0 + 1);
+}
+
+/* Un dessin autre que le cube dans sa zone oblige a la refaire entierement */
+static void touchView(int x0, int y0, int x1, int y1)
+{
+    if (x1 >= VIEW_X0 && x0 <= VIEW_X1 && y1 >= VIEW_Y0 && y0 <= VIEW_Y1)
+        viewAll = 1;
+}
+
+void fillRect(int x0, int y0, int x1, int y1, unsigned char color)
+{
+    touchView(x0, y0, x1, y1);
+    rawFill(x0, y0, x1, y1, color);
 }
 
 void clearRect(int x0, int y0, int x1, int y1)
 {
     fillRect(x0, y0, x1, y1, 0);
+}
+
+void clearView()
+{
+    int x0 = VIEW_X0, y0 = VIEW_Y0, x1 = VIEW_X1, y1 = VIEW_Y1;
+
+    if (!viewAll)
+    {
+        if (cubeBox.x1 < cubeBox.x0)
+            return;
+        x0 = cubeBox.x0;
+        y0 = cubeBox.y0;
+        x1 = cubeBox.x1;
+        y1 = cubeBox.y1;
+    }
+    if (videoPlanar) /* octets entiers : effacement par blocs, bien plus rapide */
+    {
+        x0 &= ~byteMask();
+        x1 |= byteMask();
+    }
+    rawFill(x0, y0, x1, y1, 0);
+}
+
+void blitView(int cx, int cy)
+{
+    Box b = cubeBox;
+
+    if (viewAll)
+    {
+        b.x0 = VIEW_X0;
+        b.y0 = VIEW_Y0;
+        b.x1 = VIEW_X1;
+        b.y1 = VIEW_Y1;
+        viewAll = 0;
+    }
+    else if (prevBox.x1 >= prevBox.x0) /* efface aussi l'ancienne position */
+    {
+        if (prevBox.x0 < b.x0)
+            b.x0 = prevBox.x0;
+        if (prevBox.y0 < b.y0)
+            b.y0 = prevBox.y0;
+        if (prevBox.x1 > b.x1)
+            b.x1 = prevBox.x1;
+        if (prevBox.y1 > b.y1)
+            b.y1 = prevBox.y1;
+    }
+    blitRectCursor(b.x0, b.y0, b.x1, b.y1, cx, cy);
 }
 
 /* Bouton en relief dans le back-buffer (texte centre, noir sur gris) */
@@ -526,6 +640,14 @@ void blitRect(int x0, int y0, int x1, int y1)
         y1 = 199;
     if (x1 < x0 || y1 < y0)
         return;
+    if (videoPlanar)
+    {
+        if (videoHigh)
+            egaBlitRect(HX(x0), HY(y0), HX(x1) + 1, HY(y1 + 1) - 1);
+        else
+            egaBlitRect(x0, y0, x1, y1);
+        return;
+    }
     w = x1 - x0 + 1;
     for (y = y0; y <= y1; y++)
         _fmemcpy(MK_FP(0xA000, rowOffset[y] + x0),
@@ -552,10 +674,33 @@ static const char *const cursorShape[CURSOR_H] = {
     "     XOOX  ",
     "      XX   "};
 
+/* Modes a plans : position ecran de chaque ligne de la forme du curseur.
+   En 10h, chaque point couvre 2 pixels sur 1 ou 2 lignes. */
+static void planarCursorRows(int y, int rowY[CURSOR_H + 1])
+{
+    int i;
+    for (i = 0; i <= CURSOR_H; i++)
+        rowY[i] = videoHigh ? HY(y + i) : y + i;
+}
+
+static void planarCursor(int visible, int x, const int *rowY)
+{
+    egaDrawCursor(visible, videoHigh ? HX(x) : x, rowY, cursorShape, CURSOR_W,
+                  CURSOR_H, videoHigh ? 2 : 1);
+}
+
 void drawCursorVRAM(int x, int y)
 {
     int row, col, px, py;
     char c;
+    int rowY[CURSOR_H + 1];
+
+    if (videoPlanar)
+    {
+        planarCursorRows(y, rowY);
+        planarCursor(1, x, rowY);
+        return;
+    }
 
     for (row = 0; row < CURSOR_H; row++)
     {
@@ -584,6 +729,15 @@ static void cursorToBuffer(int x, int y)
 {
     int row, col, px, py;
     char c;
+    int rowY[CURSOR_H + 1];
+
+    if (videoPlanar)
+    {
+        planarCursorRows(y, rowY);
+        egaSaveUnder(videoHigh ? HX(x) : x, rowY[0], rowY[CURSOR_H] - 1);
+        planarCursor(0, x, rowY);
+        return;
+    }
 
     for (row = 0; row < CURSOR_H; row++)
     {
@@ -607,6 +761,12 @@ static void cursorFromBuffer(int x, int y)
     int row, col, px, py;
     char c;
 
+    if (videoPlanar)
+    {
+        egaRestoreUnder();
+        return;
+    }
+
     for (row = 0; row < CURSOR_H; row++)
     {
         py = y + row;
@@ -626,7 +786,14 @@ static void cursorFromBuffer(int x, int y)
 /* Copie une zone vers l'ecran en conservant le curseur s'il la recouvre */
 void blitRectCursor(int x0, int y0, int x1, int y1, int cx, int cy)
 {
-    int hit = !(cx + CURSOR_W - 1 < x0 || cx > x1 || cy + CURSOR_H - 1 < y0 || cy > y1);
+    int hit;
+
+    if (videoPlanar) /* la copie porte sur des octets entiers */
+    {
+        x0 &= ~byteMask();
+        x1 |= byteMask();
+    }
+    hit = !(cx + CURSOR_W - 1 < x0 || cx > x1 || cy + CURSOR_H - 1 < y0 || cy > y1);
 
     if (hit)
         cursorToBuffer(cx, cy);
@@ -649,6 +816,7 @@ static unsigned char far *upperFont()
 /* Polices 8x8 utilisees par drawText / drawTextScaled (remplies par initFonts) */
 static unsigned char far *fontLow = 0;  /* caracteres 0..127   */
 static unsigned char far *fontHigh = 0; /* caracteres 128..255 */
+static unsigned char far *font14 = 0;   /* mode 10h : 8x14, 256 caracteres */
 
 /* Pointeur vers une table 8x8 du BIOS video (INT 10h, fonction 1130h) :
    which = 3 -> caracteres 0..127, which = 4 -> caracteres 128..255.
@@ -671,6 +839,12 @@ static unsigned char far *biosFont8x8(int which)
 
 static void initFonts()
 {
+    if (videoHigh)
+    {
+        font14 = biosFont8x8(2); /* BH = 2 : table 8x14 */
+        return;
+    }
+
     fontLow = biosFont8x8(3);
     if (!fontLow)
         fontLow = (unsigned char far *)MK_FP(0xF000, 0xFA6E); /* ancien chemin */
@@ -688,6 +862,17 @@ void drawText(int x, int y, const char *str, unsigned char color)
     int row, bit, px, py;
     unsigned char bits, ch;
 
+    touchView(x, y, x + (int)strlen(str) * 8 - 1, y + 7);
+
+    if (videoHigh) /* caracteres 16x14 : meme taille apparente qu'en 13h */
+    {
+        for (px = HX(x); *str; str++, px += 16)
+            if (font14)
+                egaDrawGlyph(px, HY(y), font14 + (unsigned)(unsigned char)*str * 14, 14, 2,
+                             color);
+        return;
+    }
+
     while (*str)
     {
         ch = (unsigned char)*str;
@@ -697,6 +882,14 @@ void drawText(int x, int y, const char *str, unsigned char color)
             glyph = fontHigh + (unsigned)(ch - 128) * 8;
         else
             glyph = fontLow + (unsigned)'?' * 8;
+
+        if (videoPlanar) /* 0Dh : memes polices 8x8 qu'en 13h */
+        {
+            egaDrawGlyph(x, y, glyph, 8, 1, color);
+            x += 8;
+            str++;
+            continue;
+        }
 
         for (row = 0; row < 8; row++)
         {
@@ -726,6 +919,26 @@ void drawTextScaled(int x, int y, const char *str, unsigned char color, int scal
     unsigned char far *glyph;
     int row, bit, x0, y0;
     unsigned char bits, ch;
+
+    if (videoHigh) /* police 8x14, chaque point : 2*scale x scale pixels */
+    {
+        touchView(x, y, x + (int)strlen(str) * 8 * scale - 1, y + 8 * scale - 1);
+        for (; *str && font14; str++, x += 8 * scale)
+        {
+            glyph = font14 + (unsigned)(unsigned char)*str * 14;
+            for (row = 0; row < 14; row++)
+                for (bit = 0; bit < 8; bit++)
+                    if (glyph[row] & (0x80 >> bit))
+                    {
+                        x0 = HX(x) + bit * scale * 2;
+                        y0 = HY(y) + row * scale;
+                        if (x0 >= 0 && y0 >= 0 && x0 + scale * 2 <= EGA_W &&
+                            y0 + scale <= EGA_H)
+                            egaFillRect(x0, y0, x0 + scale * 2 - 1, y0 + scale - 1, color);
+                    }
+        }
+        return;
+    }
 
     while (*str)
     {
@@ -759,6 +972,40 @@ void drawTextScaled(int x, int y, const char *str, unsigned char color, int scal
 /* ------------------------------------------------------------------ */
 /* Rendu du cube (entierement en entiers)                             */
 /* ------------------------------------------------------------------ */
+
+static void updateCubeBox()
+{
+    int a, v, x, y;
+    int x0 = 32767, y0 = 32767, x1 = -32767, y1 = -32767;
+
+    for (a = 0; a < faceCount; a++)
+        for (v = 0; v < 4; v++)
+        {
+            x = facesToDraw[a].pts[v * 2];
+            y = facesToDraw[a].pts[v * 2 + 1];
+            if (x < x0)
+                x0 = x;
+            if (x > x1)
+                x1 = x;
+            if (y < y0)
+                y0 = y;
+            if (y > y1)
+                y1 = y;
+        }
+
+    if (videoHigh)
+    {
+        x0 /= 2;
+        x1 /= 2;
+        y0 = LY(y0);
+        y1 = LY(y1);
+    }
+    prevBox = cubeBox;
+    cubeBox.x0 = x0;
+    cubeBox.y0 = y0;
+    cubeBox.x1 = x1;
+    cubeBox.y1 = y1;
+}
 
 void drawCube(const RubikCube &cube, const LayerAnim *anim)
 {
@@ -825,11 +1072,11 @@ void drawCube(const RubikCube &cube, const LayerAnim *anim)
                 sxv = cxs + tx * V->hx[0] + ty * V->hx[1] + tz * V->hx[2];
                 syv = cys + tx * V->hy[0] + ty * V->hy[1] + tz * V->hy[2];
 
-                fc->pts[v * 2] = CENTER_X + ((sxv + 128) >> 8);
-                fc->pts[v * 2 + 1] = CENTER_Y - ((syv + 128) >> 8);
+                fc->pts[v * 2] = centerX + ((sxv + projHalf) >> projShift);
+                fc->pts[v * 2 + 1] = centerY - ((syv + projHalf) >> projShift);
             }
 
-            fc->color = getMode13Color(col);
+            fc->color = getModeColor(col);
             fc->z = czs + faceSign[f] * V->hz[n];
             fc->owner = i;
             fc->faceIdx = f;
@@ -856,5 +1103,13 @@ void drawCube(const RubikCube &cube, const LayerAnim *anim)
 
     /* 3. Dessin */
     for (a = 0; a < faceCount; a++)
-        fillQuad(facesToDraw[order[a]].pts, facesToDraw[order[a]].color);
+    {
+        if (videoPlanar)
+            egaFillQuad(facesToDraw[order[a]].pts, facesToDraw[order[a]].color);
+        else
+            fillQuad(facesToDraw[order[a]].pts, facesToDraw[order[a]].color);
+    }
+
+    /* 4. Rectangle occupe, pour clearView() et blitView() */
+    updateCubeBox();
 }

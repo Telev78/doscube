@@ -8,9 +8,24 @@
    Sous un gestionnaire de memoire (EMM386, QEMM, Windows) le processeur est en mode
    virtuel 8086 : le test peut alors donner "286" a tort. L'utilisateur peut dans ce
    cas forcer la vitesse avec /C:FAST. */
+/* 386 seulement ou plus : le bit 18 des EFLAGS (AC, controle d'alignement)
+   n'est modifiable qu'a partir du 486. Retourne les bits 16 a 31 des EFLAGS qui
+   ont change. Instructions 32 bits ecrites en octets (le code est compile 286) :
+     pushfd / pop eax / mov ecx,eax / xor eax,40000h / push eax / popfd
+     pushfd / pop eax / push ecx / popfd / xor eax,ecx / shr eax,16        */
+static unsigned toggleAC()
+{
+    __emit__(0x66, 0x9C, 0x66, 0x58, 0x66, 0x8B, 0xC8);
+    __emit__(0x66, 0x35, 0x00, 0x00, 0x04, 0x00);
+    __emit__(0x66, 0x50, 0x66, 0x9D, 0x66, 0x9C, 0x66, 0x58);
+    __emit__(0x66, 0x51, 0x66, 0x9D, 0x66, 0x33, 0xC1);
+    __emit__(0x66, 0xC1, 0xE8, 0x10);
+    return _AX;
+}
+
 int detectCpuClass()
 {
-    unsigned orig, v;
+    unsigned orig, v, ac;
 
     orig = _FLAGS;
 
@@ -28,7 +43,10 @@ int detectCpuClass()
     if ((v & 0xF000U) == 0)
         return CPU_CLASS_286;
 
-    return CPU_CLASS_386;
+    disable();
+    ac = toggleAC();
+    enable();
+    return (ac & 0x0004) ? CPU_CLASS_486 : CPU_CLASS_386;
 }
 
 const char *cpuClassName(int cpuClass)
@@ -39,7 +57,9 @@ const char *cpuClassName(int cpuClass)
         return "8086/186";
     case CPU_CLASS_286:
         return "286";
+    case CPU_CLASS_386:
+        return "386";
     default:
-        return "386+";
+        return "486+";
     }
 }

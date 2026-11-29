@@ -1,6 +1,6 @@
 # DosCube
 
-**DosCube** est un Rubik's Cube 3×3×3 en 3D pour MS-DOS, écrit en C++ avec Borland C++ 3.1. Le cube s'affiche en mode graphique VGA 320×200 en 256 couleurs et se manipule entièrement à la souris : on l'oriente dans l'espace, on tourne les tranches en faisant glisser le pointeur, on le mélange, puis on essaie de le résoudre le plus vite possible, avec un chrono à la milliseconde et un compteur de coups.
+**DosCube** est un Rubik's Cube 3×3×3 en 3D pour MS-DOS, écrit en C++ avec Borland C++ 3.1. Le cube s'affiche en VGA 320×200 en 256 couleurs, en 640×350 en 16 couleurs (VGA et EGA) ou en 320×200 en 16 couleurs (EGA), et se manipule entièrement à la souris : on l'oriente dans l'espace, on tourne les tranches en faisant glisser le pointeur, on le mélange, puis on essaie de le résoudre le plus vite possible, avec un chrono à la milliseconde et un compteur de coups.
 
 Le jeu a été pensé pour tourner sur des machines modestes, jusqu'au 286 sans coprocesseur.
 
@@ -22,7 +22,7 @@ Le jeu a été pensé pour tourner sur des machines modestes, jusqu'au 286 sans 
 
 ## Fonctionnalités
 
-* **Cube 3D complet** : 26 pièces, rendu en mode 13h avec élimination des faces cachées et tri en profondeur.
+* **Cube 3D complet** : 26 pièces, rendu en mode 13h, 10h ou 0Dh avec élimination des faces cachées et tri en profondeur.
 * **Rotation de la vue en trackball** : le cube suit le pointeur quelle que soit la face présentée, sans inversion de sens.
 * **Toutes les tranches** : les six faces extérieures et les trois tranches centrales se tournent d'un simple glissement de souris, avec animation.
 * **Mélange aléatoire** : 30 à 40 rotations aléatoires, sur n'importe quelle tranche, animées rapidement.
@@ -42,7 +42,7 @@ Le jeu a été pensé pour tourner sur des machines modestes, jusqu'au 286 sans 
 |---|---|
 | Système | MS-DOS 3.0 ou supérieur, ou compatible (DOSBox, FreeDOS...). Avant la version 3.0, la langue ne peut pas être détectée et le jeu reste en anglais |
 | Processeur | 80286 ou supérieur. Le code est compilé en instructions 286, aucun coprocesseur n'est nécessaire |
-| Affichage | Carte **VGA** (ou MCGA) compatible avec le mode 13h (320×200, 256 couleurs) |
+| Affichage | **VGA**, **MCGA** ou **EGA couleur** (le 640×350 demande 256 Ko et un écran 350 lignes) |
 | Souris | Pilote compatible Microsoft (`INT 33h`), **2 boutons** minimum |
 | Mémoire | Quelques centaines de Ko de mémoire conventionnelle (le tampon d'écran seul occupe 64 Ko) |
 
@@ -81,10 +81,21 @@ La tranche tournée dépend de l'endroit où l'on clique et de la direction du g
 3. Annuler et refaire ne comptent pas comme des coups, et le chrono continue de tourner. Il est mis en pause quand la fenêtre d'aide ou la confirmation de sortie est ouverte.
 4. Quand les six faces sont chacune d'une seule couleur, le chrono s'arrête et le nombre de coups s'affiche en jaune. Les boutons annuler / refaire sont alors désactivés jusqu'au prochain mélange.
 
+### Mode vidéo automatique
+
+| Carte | 286 et 386 | 486 et plus |
+|---|---|---|
+| VGA | 320×200, 256 couleurs (13h) | 640×350 (10h) |
+| EGA 256 Ko | 320×200, 16 couleurs (0Dh) | 640×350 (10h) |
+| EGA 64 ou 128 Ko, ou écran CGA | 320×200 (0Dh) | 320×200 (0Dh) |
+| MCGA | 320×200 (13h) | 320×200 (13h) |
+
+`/C:SLOW` fait choisir le mode des processeurs lents. En 0Dh, l'orange est rendu par un damier rouge et jaune. Sous un gestionnaire de mémoire (EMM386), le processeur peut être mal détecté : utilisez alors `/V:`.
+
 ### Options de ligne de commande
 
 ```
-DOSCUBE [/L:EN|FR|DE] [/C:AUTO|SLOW|FAST] [/?]
+DOSCUBE [/L:EN|FR|DE] [/C:AUTO|SLOW|FAST] [/V:AUTO|13|10|0D] [/?]
 ```
 
 | Option | Effet |
@@ -93,6 +104,10 @@ DOSCUBE [/L:EN|FR|DE] [/C:AUTO|SLOW|FAST] [/?]
 | `/C:AUTO` | Détecte le processeur : animations courtes sur 286 (**par défaut**) |
 | `/C:SLOW` | Force les animations courtes |
 | `/C:FAST` | Force les animations normales |
+| `/V:AUTO` | Choisit le mode vidéo d'après la carte et le processeur (**par défaut**) |
+| `/V:13` | Force le mode 320×200 en 256 couleurs (VGA, MCGA) |
+| `/V:0D` | Force le mode 320×200 en 16 couleurs (EGA, VGA) |
+| `/V:10` | Force le mode 640×350 (VGA, EGA 256 Ko) |
 | `/?`, `-?`, `/H` | Affiche l'aide dans la langue courante et quitte |
 
 ## Compilation
@@ -150,7 +165,8 @@ Depuis `PROJECT\`, la commande `make` produit la version Release (modèle medium
 | `main.cpp` | Boucle principale, gestion de la souris et du clavier, déroulement d'une partie |
 | `cube.cpp` / `cube.h` | Modèle du cube (26 pièces), rotations des tranches, mélange, détection de victoire |
 | `control.cpp` / `control.h` | Entrées : souris, clavier, boutons, et interprétation des glissements sur une face (computeMove) |
-| `video.cpp` / `video.h` |	Mode graphique 13h : détection VGA, passage et restauration du mode, tampon d’écran, synchronisation verticale |
+| `video.cpp` / `video.h` |	Modes graphiques 13h, 10h et 0Dh : détection de la carte, choix, passage et restauration du mode, synchronisation verticale |
+| `egagfx.cpp` / `egagfx.h` | Primitives des modes 10h et 0Dh (mémoire en 4 plans) |
 | `renderer.cpp` / `renderer.h` | Rendu 3D en entiers, remplissage des faces, boutons, texte, curseur, orientation de la vue |
 | `mouse.cpp` / `mouse.h` | Pilote de souris (`INT 33h`) |
 | `history.cpp` / `history.h` | Historique des coups (annuler / refaire) |

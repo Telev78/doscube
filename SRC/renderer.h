@@ -3,6 +3,10 @@
 
 #include "cube.h"
 
+/* Toutes les coordonnees de cette interface sont LOGIQUES (320x200), quel que
+   soit le mode (13h, 0Dh, 10h). En 10h (640x350), le rendu convertit :
+   X * 2, Y * 7/4. */
+
 /* Zone rectangulaire (incluse) qui contient tout le cube, meme en rotation */
 #define VIEW_X0 80
 #define VIEW_Y0 30
@@ -66,6 +70,11 @@ void drawButton(int x0, int y0, int x1, int y1, const char *text, int pressed);
 void drawButtonEx(int x0, int y0, int x1, int y1, const char *text, int pressed, int enabled);
 void clearRect(int x0, int y0, int x1, int y1);
 void blitRect(int x0, int y0, int x1, int y1);
+/* Zone du cube : n'efface et ne copie que le rectangle reellement occupe */
+void clearView();
+void blitView(int cx, int cy);
+/* Couleur orange du mode courant */
+unsigned char orangeColor();
 /* Taille du curseur en fleche (point chaud = coin haut-gauche) */
 #define CURSOR_W 11
 #define CURSOR_H 16

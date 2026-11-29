@@ -11,8 +11,8 @@
 static const char *const strings[LANG_COUNT][S_COUNT] = {
     /* ---- English ---- */
     {
-        "Error: a VGA card is required (mode 13h, 320x200x256).",
-        "Error: unable to set graphics mode 13h.",
+        "Error: a VGA, MCGA or color EGA card is required.",
+        "Error: unable to set the graphics mode.",
         "Error: mouse not detected!",
         "Error: a 2-button mouse is required.",
         "Moves: %u",
@@ -22,7 +22,7 @@ static const char *const strings[LANG_COUNT][S_COUNT] = {
         "Unknown or invalid option: %s",
         "Use /? for the list of options.",
         "Rubik's Cube for DOS",
-        "Usage: %s [/L:EN|FR|DE] [/C:AUTO|SLOW|FAST] [/?]",
+        "Usage: %s [/L:EN|FR|DE] [/C:AUTO|SLOW|FAST] [/V:AUTO|13|10|0D] [/?]",
         "  /L:xx   Language: EN, FR or DE (default: from the DOS country code)",
         "  /C:xx   CPU: AUTO (default), SLOW = shorter animations, FAST",
         "  /?      Show this help",
@@ -40,11 +40,13 @@ static const char *const strings[LANG_COUNT][S_COUNT] = {
         "Quit the game?",
         "A game is in progress.",
         "Yes (Y)",
-        "No (N)"},
+        "No (N)",
+        "Error: the video mode requested by /V: is not available.",
+        "  /V:xx   Video: AUTO (default), 13 or 0D = 320x200, 10 = 640x350"},
     /* ---- Francais ---- */
     {
-        "Erreur : une carte VGA est n\202cessaire (mode 13h, 320x200x256).",
-        "Erreur : impossible d'activer le mode graphique 13h.",
+        "Erreur : carte VGA, MCGA ou EGA couleur n\202cessaire.",
+        "Erreur : impossible d'activer le mode graphique.",
         "Erreur : souris non d\202tect\202e !",
         "Erreur : souris \205 2 boutons requise.",
         "Coups : %u",
@@ -54,7 +56,7 @@ static const char *const strings[LANG_COUNT][S_COUNT] = {
         "Option inconnue ou invalide : %s",
         "Utilisez /? pour la liste des options.",
         "Rubik's Cube pour DOS",
-        "Usage : %s [/L:EN|FR|DE] [/C:AUTO|SLOW|FAST] [/?]",
+        "Usage : %s [/L:EN|FR|DE] [/C:AUTO|SLOW|FAST] [/V:AUTO|13|10|0D] [/?]",
         "  /L:xx   Langue : EN, FR ou DE (d\202faut : selon le code pays DOS)",
         "  /C:xx   CPU : AUTO (d\202faut), SLOW = animations courtes, FAST",
         "  /?      Affiche cette aide",
@@ -72,11 +74,13 @@ static const char *const strings[LANG_COUNT][S_COUNT] = {
         "Quitter le jeu ?",
         "Une partie est en cours.",
         "Oui (O)",
-        "Non (N)"},
+        "Non (N)",
+        "Erreur : le mode vid\202o demand\202 par /V: n'est pas disponible.",
+        "  /V:xx   Vid\202o : AUTO (d\202faut), 13 ou 0D = 320x200, 10 = 640x350"},
     /* ---- Deutsch ---- */
     {
-        "Fehler: Eine VGA-Karte ist erforderlich (Modus 13h, 320x200x256).",
-        "Fehler: Grafikmodus 13h kann nicht aktiviert werden.",
+        "Fehler: VGA, MCGA oder EGA-Farbkarte erforderlich.",
+        "Fehler: Grafikmodus kann nicht aktiviert werden.",
         "Fehler: Maus nicht erkannt!",
         "Fehler: Maus mit 2 Tasten erforderlich.",
         "Z\201ge: %u",
@@ -86,7 +90,7 @@ static const char *const strings[LANG_COUNT][S_COUNT] = {
         "Unbekannte oder ung\201ltige Option: %s",
         "Mit /? erhalten Sie die Liste der Optionen.",
         "Rubik's Cube f\201r DOS",
-        "Aufruf: %s [/L:EN|FR|DE] [/C:AUTO|SLOW|FAST] [/?]",
+        "Aufruf: %s [/L:EN|FR|DE] [/C:AUTO|SLOW|FAST] [/V:AUTO|13|10|0D] [/?]",
         "  /L:xx   Sprache: EN, FR oder DE (Standard: nach DOS-L\204ndercode)",
         "  /C:xx   CPU: AUTO (Standard), SLOW = kurze Animationen, FAST",
         "  /?      Diese Hilfe anzeigen",
@@ -104,7 +108,9 @@ static const char *const strings[LANG_COUNT][S_COUNT] = {
         "Spiel beenden?",
         "Ein Spiel l\204uft noch.",
         "Ja (J)",
-        "Nein (N)"}};
+        "Nein (N)",
+        "Fehler: Der mit /V: gew\204hlte Videomodus ist nicht verf\201gbar.",
+        "  /V:xx   Video: AUTO (Standard), 13 oder 0D = 320x200, 10 = 640x350"}};
 
 static int currentLang = LANG_EN;
 

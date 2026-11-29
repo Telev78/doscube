@@ -7,6 +7,7 @@
 #include "options.h"
 #include "cpu.h"
 #include "about.h"
+#include "video.h"
 
 /* Cadre de la fenetre */
 #define DLG_X0 4
@@ -30,11 +31,13 @@ static void centerText(int y, const char *s, unsigned char color)
 
 static void drawDialog(int closeDown)
 {
-    static const unsigned char titleColors[7] = {12, 41, 14, 10, 9, 15, 13};
+    static unsigned char titleColors[7] = {12, 0, 14, 10, 9, 15, 13};
     char letter[2];
     char line[48];
     const char *title = APP_NAME;
     int i, x, n;
+
+    titleColors[1] = orangeColor();
 
     fillRect(0, 0, 319, 199, 0);                  /* fond noir        */
     fillRect(DLG_X0, DLG_Y0, DLG_X1, DLG_Y1, 15); /* cadre blanc      */
@@ -70,8 +73,8 @@ static void drawDialog(int closeDown)
     drawText(40, 140, T(S_ABOUT_KEYS2), 15);
     drawText(40, 150, T(S_ABOUT_KEYS3), 15);
 
-    sprintf(line, "CPU: %s  Mode: %s", cpuClassName(options.cpuClass),
-            options.cpuMode == CPU_SLOW ? "SLOW" : "FAST");
+    sprintf(line, "CPU: %s  Mode: %s  Video: %s", cpuClassName(options.cpuClass),
+            options.cpuMode == CPU_SLOW ? "SLOW" : "FAST", videoHigh ? "10h" : videoPlanar ? "0Dh" : "13h");
     centerText(164, line, 8);
     centerText(178, T(S_ABOUT_CLOSE), 7);
 

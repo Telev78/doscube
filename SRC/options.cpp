@@ -4,7 +4,7 @@
 #include "options.h"
 #include "cpu.h"
 
-Options options = {CPU_AUTO, CPU_CLASS_386};
+Options options = {CPU_AUTO, CPU_CLASS_386, VID_AUTO};
 
 static char badArg[64] = "";
 
@@ -33,6 +33,7 @@ int parseOptions(int argc, char *argv[])
     char *a;
 
     options.cpuMode = CPU_AUTO;
+    options.video = VID_AUTO;
     badArg[0] = 0;
 
     /* L'aide a la priorite sur tout le reste */
@@ -65,6 +66,19 @@ int parseOptions(int argc, char *argv[])
             else
                 return rejectArg(a);
         }
+        else if (a[1] == 'V' || a[1] == 'v')
+        {
+            if (stricmp(a + 3, "AUTO") == 0)
+                options.video = VID_AUTO;
+            else if (stricmp(a + 3, "13") == 0)
+                options.video = VID_13H;
+            else if (stricmp(a + 3, "10") == 0)
+                options.video = VID_10H;
+            else if (stricmp(a + 3, "0D") == 0)
+                options.video = VID_0DH;
+            else
+                return rejectArg(a);
+        }
         else
             return rejectArg(a);
     }
@@ -90,6 +104,7 @@ void printHelp()
     printf("\n\n");
     printf("%s\n", T(S_HELP_OPT_L));
     printf("%s\n", T(S_HELP_OPT_C));
+    printf("%s\n", T(S_HELP_OPT_V));
     printf("%s\n\n", T(S_HELP_OPT_HELP));
     printf("%s\n", T(S_HELP_KEYS));
     printf("%s\n", T(S_HELP_MOUSE));

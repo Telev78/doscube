@@ -43,6 +43,8 @@ enum StrId
     S_QUIT_MSG,
     S_QUIT_YES,
     S_QUIT_NO,
+    S_ERR_VIDEO_OPT,
+    S_HELP_OPT_V,
     S_COUNT
 };
 

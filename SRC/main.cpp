@@ -13,6 +13,7 @@
 #include "options.h"
 #include "about.h"
 #include "video.h"
+#include "cpu.h"
 
 #define MOVE_MANUAL 0
 #define MOVE_UNDO 1
@@ -67,19 +68,21 @@ int main(int argc, char *argv[])
     RubikCube myCube;
     initCube(myCube);
 
-    // 1. Basculement en Mode 13h (320x200, 256 couleurs)
-    if (!detectVGA())
+    // 1. Basculement en mode graphique : 13h, 10h (640x350) ou 0Dh
+    int fastCpu = options.cpuClass >= CPU_CLASS_486 && options.cpuMode != CPU_SLOW;
+    int video = chooseVideo(detectAdapter(), options.video, fastCpu);
+    if (video == VIDEO_NONE || video == VIDEO_UNAVAILABLE)
     {
-        printf("\n%s\n", T(S_ERR_NO_VGA));
+        printf("\n%s\n", T(video == VIDEO_NONE ? S_ERR_NO_VGA : S_ERR_VIDEO_OPT));
         return 1;
     }
 
-    if (!initMode13h())
+    if (!initVideo(video))
     {
         printf("\n%s\n", T(S_ERR_MODE13));
         return 1;
     }
-    atexit(closeMode13h); // restauration garantie, quelle que soit la sortie
+    atexit(closeVideo); // restauration garantie, quelle que soit la sortie
     ctrlbrk(ctrlBreakHandler);
     initRenderer();
 
@@ -90,13 +93,13 @@ int main(int argc, char *argv[])
     int numButtons = initMouse();
     if (numButtons == 0)
     {
-        closeMode13h();
+        closeVideo();
         printf("%s\n", T(S_ERR_NO_MOUSE));
         return 1;
     }
     if (numButtons != -1 && numButtons < 2)
     {
-        closeMode13h();
+        closeVideo();
         printf("\n%s\n", T(S_ERR_MOUSE_BUTTONS));
         return 1;
     }
@@ -280,7 +283,7 @@ int main(int argc, char *argv[])
 
         if (redraw)
         {
-            clearRect(VIEW_X0, VIEW_Y0, VIEW_X1, VIEW_Y1);
+            clearView();
             drawCube(myCube, &anim);
 
             textColor = 15;
@@ -309,7 +312,7 @@ int main(int argc, char *argv[])
             drawButtonEx(QUIT_X0, QUIT_Y0, QUIT_X1, QUIT_Y1, "X", in.btnDown == BTN_QUIT, 1);
 
             waitVSync();
-            blitRectCursor(VIEW_X0, VIEW_Y0, VIEW_X1, VIEW_Y1, px, py);
+            blitView(px, py);
             blitRectCursor(HUD_X0, HUD_Y0, HUD_X1, HUD_Y1, px, py);
             blitRectCursor(BTN_X0, BTN_Y0, BTN_X1, BTN_Y1, px, py);
             blitRectCursor(NAV_X0, NAV_Y0, NAV_X1, NAV_Y1, px, py);
