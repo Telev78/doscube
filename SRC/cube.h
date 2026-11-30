@@ -26,7 +26,7 @@ struct Cubie
 {
     Point3D currentPos; // Position actuelle (-1, 0, 1)
 
-    // Couleurs des 6 faces locales :
+    // Couleurs des 6 faces :
     // [0]: Haut, [1]: Bas, [2]: Gauche, [3]: Droite, [4]: Avant, [5]: Arrière
     unsigned char faceColors[6];
 };

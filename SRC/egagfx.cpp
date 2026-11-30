@@ -10,15 +10,12 @@
 #define CUR_BYTES 4 /* largeur du curseur en octets */
 
 /* Geometrie du mode courant, fixee par egaInit() */
-static int bpl = 80;               /* octets par ligne et par plan             */
-static int lines = EGA_H;          /* lignes de l'ecran                        */
-static int width = EGA_W;          /* pixels par ligne                         */
+static int bpl = 80;                /* octets par ligne et par plan             */
+static int lines = EGA_H;           /* lignes de l'ecran                        */
+static int width = EGA_W;           /* pixels par ligne                         */
 static unsigned backPage = 0x8000U; /* debut de la page cachee                 */
-static unsigned saveArea;          /* fond sous le curseur (memoire libre)     */
+static unsigned saveArea;           /* fond sous le curseur (memoire libre)     */
 
-#ifdef EGA_HOST
-#include "hostsim.h" /* simulation des registres, hors DOS */
-#else
 #define VMEM(off) ((volatile unsigned char far *)MK_FP(0xA000, (off)))
 #define OUTB(port, val) outportb((port), (val))
 
@@ -60,7 +57,6 @@ static void latchCopy(unsigned src, unsigned dst, unsigned n)
         *d++ = *s++;
 #endif
 }
-#endif
 
 static int edgeL[EGA_H], edgeR[EGA_H];
 static unsigned rowBack[EGA_H]; /* debut de chaque ligne de la page cachee */

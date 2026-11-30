@@ -79,8 +79,6 @@ unsigned char orangeColor();
 #define CURSOR_W 11
 #define CURSOR_H 16
 void drawCursorVRAM(int x, int y);
-void cursorToBuffer(int x, int y);
-void cursorFromBuffer(int x, int y);
 void blitRectCursor(int x0, int y0, int x1, int y1, int cx, int cy);
 void drawText(int x, int y, const char *str, unsigned char color);
 void drawTextScaled(int x, int y, const char *str, unsigned char color, int scale);

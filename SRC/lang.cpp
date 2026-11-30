@@ -124,6 +124,7 @@ static int getCountryCode()
 
     segread(&s);
     r.x.ax = 0x3800;
+    r.x.bx = 0; /* avant DOS 3.0, BX n'est pas renseigne : anglais */
     r.x.dx = FP_OFF((void far *)buf);
     s.ds = FP_SEG((void far *)buf);
     int86x(0x21, &r, &r, &s);

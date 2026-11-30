@@ -61,7 +61,7 @@ Le jeu a été testé sous DOSBox et sous 86Box en émulant un 286, un 386SX et 
 | Bouton **?** (en haut à droite) | Ouvre la fenêtre d'aide et à propos |
 | Bouton **X** (en haut à droite) | Quitte le jeu |
 
-La tranche tournée dépend de l'endroit où l'on clique et de la direction du glissement. Cliquer sur un coin ou une arête et glisser le long d'une direction tourne la couche extérieure correspondante, glisser dans l'autre direction tourne la tranche centrale. Cliquer sur le centre d'une face tourne une tranche centrale.
+La tranche tournée est la rangée ou la colonne qui contient la case visée, selon la direction du glissement. Depuis un coin, on tourne toujours une couche extérieure ; depuis une arête, une couche extérieure ou une tranche centrale ; depuis un centre, toujours une tranche centrale.
 
 ### Clavier
 
@@ -199,7 +199,7 @@ Sur une machine DOS réelle avec Borland dans `C:\BORLANDC`, aucune adaptation n
 
 | Fichier | Rôle |
 |---|---|
-| `main.cpp` | Boucle principale, gestion de la souris et du clavier, déroulement d'une partie |
+| `main.cpp` | Boucle principale, déroulement d'une partie |
 | `cube.cpp` / `cube.h` | Modèle du cube (26 pièces), rotations des tranches, mélange, détection de victoire |
 | `control.cpp` / `control.h` | Entrées : souris, clavier, boutons, et interprétation des glissements sur une face (computeMove) |
 | `video.cpp` / `video.h` |	Modes graphiques 13h, 10h et 0Dh : détection de la carte, choix, passage et restauration du mode, synchronisation verticale |

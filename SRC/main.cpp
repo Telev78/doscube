@@ -155,6 +155,7 @@ int main(int argc, char *argv[])
         // --- Lancement d'un mélange ---
         if (in.wantShuffle && !anim.active && !shuffling)
         {
+            timerReset();
             srand((unsigned)biostime(0, 0));
             shuffleLeft = 30 + rand() % 11; // 30 à 40 rotations
             shuffling = 1;
@@ -266,8 +267,7 @@ int main(int argc, char *argv[])
                         shuffling = 0;
                         myCube.moveCount = 0; // le compteur ne compte que le joueur
                         gameState = 1;
-                        timerReset();
-                    }
+                                        }
                 }
             }
             else if (moveKind == MOVE_MANUAL && gameState == 1 && isSolved(myCube))

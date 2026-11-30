@@ -3,7 +3,7 @@
 
 /* Identite du programme */
 #define APP_NAME "DosCube"
-#define APP_VERSION "1.2.1"
+#define APP_VERSION "1.2.2"
 #define APP_AUTHOR "(c) Telev"
 
 /* Nom du programme affiche dans l'aide (adapter au nom de l'executable) */
